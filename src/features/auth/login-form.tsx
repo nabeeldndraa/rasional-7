@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LoaderCircle, LogIn } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
@@ -11,7 +10,6 @@ import { loginDemo } from "./actions";
 import { loginSchema, type LoginInput } from "./schema";
 
 export function LoginForm() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
@@ -29,7 +27,15 @@ export function LoginForm() {
 
   async function onSubmit(values: LoginInput) {
     setServerError(null);
-    const result = await loginDemo(values);
+    let result;
+    try {
+      result = await loginDemo(values);
+    } catch {
+      setServerError(
+        "Login demo belum dapat diproses. Silakan muat ulang halaman dan coba lagi.",
+      );
+      return;
+    }
 
     if (!result.ok) {
       if (result.fieldErrors?.email?.[0]) {
@@ -44,8 +50,7 @@ export function LoginForm() {
       return;
     }
 
-    router.push("/dashboard");
-    router.refresh();
+    window.location.replace("/dashboard");
   }
 
   return (

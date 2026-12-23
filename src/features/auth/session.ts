@@ -6,16 +6,13 @@ import type { DemoSession } from "./types";
 export const DEMO_SESSION_COOKIE = "rasional_demo_session";
 
 const SESSION_LIFETIME_MS = 60 * 60 * 8 * 1000;
+const DEMO_ONLY_FALLBACK_SECRET =
+  "rasional-demo-only-session-secret-v1";
 
 function getDemoSessionSecret(): string {
   const secret = process.env.DEMO_SESSION_SECRET;
   if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "DEMO_SESSION_SECRET wajib dikonfigurasi untuk deployment produksi.",
-    );
-  }
-  return "rasional-demo-development-secret";
+  return DEMO_ONLY_FALLBACK_SECRET;
 }
 
 function signPayload(payload: string): string {

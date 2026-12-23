@@ -32,15 +32,16 @@ di halaman login dan tidak boleh diperlakukan sebagai autentikasi produksi.
 
 ## Variabel environment
 
-Untuk deployment produksi, konfigurasi variable berikut di Vercel:
+Untuk deployment, dapat mengatur variable berikut di Vercel:
 
 ```text
 DEMO_SESSION_SECRET=<secret-random-panjang>
 ```
 
-Gunakan nilai random yang tidak dibagikan ke source code. Pada pengembangan
-lokal, aplikasi menggunakan fallback development-only jika variable belum
-dikonfigurasi.
+Gunakan nilai random yang tidak dibagikan ke source code. Jika variable
+belum dikonfigurasi, autentikasi demo menggunakan fallback khusus demo yang
+stabil agar deployment tetap dapat dijalankan. Fallback ini bukan mekanisme
+autentikasi produksi.
 
 ## Penyimpanan prototype
 
