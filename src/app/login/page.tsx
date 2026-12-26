@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 async function LoginRoute() {
   const session = await getDemoSession();
+
   if (session) {
     redirect("/dashboard");
   }
