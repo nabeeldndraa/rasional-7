@@ -20,6 +20,30 @@ export type MainStaple =
   | "sagu"
   | "lainnya";
 
+export type NutritionPriority =
+  | "karbohidrat"
+  | "vitamin-mineral"
+  | "protein-hewani"
+  | "kalsium";
+
+export type FoodPreference =
+  | "sayur-buah"
+  | "daging-ayam"
+  | "ikan"
+  | "telur"
+  | "tahu-tempe"
+  | "produk-lokal";
+
+export type SpecialCondition =
+  | "vegetarian"
+  | "pantangan"
+  | "riwayat-penyakit";
+
+export type HouseholdGoal =
+  | "hemat-pengeluaran"
+  | "kebutuhan-gizi"
+  | "pangan-lokal";
+
 export type HouseholdMember = {
   id: string;
   name: string;
@@ -36,6 +60,10 @@ export type HouseholdProfile = {
   preferences: string;
   allergies?: string;
   specialNotes?: string;
+  nutritionPriorities: NutritionPriority[];
+  foodPreferences: FoodPreference[];
+  specialConditions: SpecialCondition[];
+  goals: HouseholdGoal[];
 };
 
 export type HouseholdLocation = {
