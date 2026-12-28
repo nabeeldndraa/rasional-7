@@ -85,7 +85,7 @@ export function HouseholdLocationForm() {
         </div>
       ) : null}
 
-      <section className="rounded-3xl border border-line/80 bg-card p-5 sm:p-7">
+      <section className="rounded-3xl border border-line/80 bg-card p-5 sm:p-6 lg:row-span-3 lg:p-7">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-brand-soft text-brand">
             <MapPin aria-hidden="true" className="size-5" />
@@ -159,10 +159,10 @@ export function HouseholdLocationForm() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-signal/35 bg-signal-soft p-4 text-sm leading-6 text-ink/75">
+        {/* <div className="mt-6 rounded-2xl border border-signal/35 bg-signal-soft p-4 text-sm leading-6 text-ink/75">
           Pilihan lokasi saat ini hanya mencakup beberapa provinsi dan kota
           untuk demonstrasi. Dataset dapat diperluas pada tahap berikutnya.
-        </div>
+        </div> */}
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

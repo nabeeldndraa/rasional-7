@@ -432,7 +432,7 @@ export default function HouseholdBudgetPage() {
               <section className="overflow-hidden rounded-[25px] bg-[#183D2B] p-5 text-white shadow-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-bold uppercase tracking-[.18em] text-[#B9D1B0]">
-                    BIM0'S NOTES
+                    BIM0&apos;S NOTES
                   </span>
                   <span className="text-sm">🐢</span>
                 </div>

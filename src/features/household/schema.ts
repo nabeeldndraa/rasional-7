@@ -18,6 +18,34 @@ export const memberSchema = z.object({
   activityLevel: activityLevelSchema,
 });
 
+export const nutritionPrioritySchema = z.enum([
+  "karbohidrat",
+  "vitamin-mineral",
+  "protein-hewani",
+  "kalsium",
+]);
+
+export const foodPreferenceSchema = z.enum([
+  "sayur-buah",
+  "daging-ayam",
+  "ikan",
+  "telur",
+  "tahu-tempe",
+  "produk-lokal",
+]);
+
+export const specialConditionSchema = z.enum([
+  "vegetarian",
+  "pantangan",
+  "riwayat-penyakit",
+]);
+
+export const householdGoalSchema = z.enum([
+  "hemat-pengeluaran",
+  "kebutuhan-gizi",
+  "pangan-lokal",
+]);
+
 export const profileSchema = z.object({
   headName: z.string().trim().min(2, "Nama kepala rumah tangga wajib diisi."),
   members: z
@@ -35,6 +63,13 @@ export const profileSchema = z.object({
     .min(2, "Tuliskan preferensi pangan utama."),
   allergies: z.string().trim().max(300).optional(),
   specialNotes: z.string().trim().max(500).optional(),
+
+  // Data tambahan untuk profil rumah tangga versi baru.
+  // Default [] menjaga data lama tetap bisa dibaca.
+  nutritionPriorities: z.array(nutritionPrioritySchema).default([]),
+  foodPreferences: z.array(foodPreferenceSchema).default([]),
+  specialConditions: z.array(specialConditionSchema).default([]),
+  goals: z.array(householdGoalSchema).default([]),
 });
 
 export const locationSchema = z

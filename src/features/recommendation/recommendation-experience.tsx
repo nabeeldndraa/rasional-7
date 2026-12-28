@@ -9,6 +9,11 @@ import {
   RefreshCcw,
   Sparkles,
   UsersRound,
+  Download,
+  Share2,
+  Save,
+  CheckCircle2,
+  ArrowRightLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -17,6 +22,7 @@ import { RecommendationCard } from "@/components/dashboard/recommendation-card";
 import { RecommendationSummary } from "@/components/dashboard/recommendation-summary";
 import { useHouseholdStorage } from "@/hooks/use-household-storage";
 import { useRecommendationHistory } from "@/hooks/use-recommendation-history";
+import { saveRecommendationResult } from "@/lib/recommendation-result-storage";
 import {
   generateRecommendation,
   replaceRecommendationItem,
@@ -80,6 +86,34 @@ export function RecommendationExperience() {
     result.inputFingerprint !== currentFingerprint;
   const normalized = normalizeHouseholdData(data);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  function persistRecommendation(
+    nextResult: RecommendationResult,
+    nextAlternativeId: string,
+    nextCustomRecommendations: RecommendationItem[] | null,
+  ): boolean {
+    if (nextResult.status !== "success") return false;
+
+    try {
+      saveRecommendationResult({
+        result: nextResult,
+        selectedAlternativeId: nextAlternativeId,
+        customRecommendations: nextCustomRecommendations,
+        preferenceOverride,
+        savedAt: new Date().toISOString(),
+      });
+
+      setSaveError(null);
+      return true;
+    } catch {
+      setSaveError("Hasil rekomendasi gagal disimpan. Periksa penyimpanan browser.");
+      return false;
+    }
+  }
+
   function handleGenerate() {
     setIsGenerating(true);
     window.setTimeout(() => {
@@ -88,15 +122,17 @@ export function RecommendationExperience() {
         mode,
         history: history.history,
       });
+
       let nextResult = next;
+
       setSelectedAlternativeId("kombinasi-utama");
       setCustomRecommendations(null);
+
       if (next.status === "success") {
         const recorded = history.record(
-          next.recommendations.map(
-            (item) => item.item.id,
-          ),
+          next.recommendations.map((item) => item.item.id),
         );
+
         nextResult = {
           ...next,
           inputFingerprint: createRecommendationFingerprint(
@@ -106,10 +142,94 @@ export function RecommendationExperience() {
             JSON.stringify(recorded.entries.slice(-12)),
           ),
         };
+
+        persistRecommendation(nextResult, "kombinasi-utama", null);
       }
+
       setResult(nextResult);
       setIsGenerating(false);
     }, 240);
+  }
+
+  function handleSave() {
+    if (!result || result.status !== "success") return;
+
+    const saved = persistRecommendation(
+      result,
+      selectedAlternativeId,
+      customRecommendations,
+    );
+
+    setActionMessage(
+      saved ? "Rekomendasi berhasil disimpan di browser." : null,
+    );
+  }
+
+  function handleDownload() {
+    if (!result || result.status !== "success") return;
+
+    const rows = [
+      ["Nama Pangan", "Kategori", "Jumlah", "Satuan", "Estimasi Biaya"],
+      ...displayRecommendations.map((entry) => [
+        entry.item.name,
+        categoryLabels[entry.item.budgetCategory],
+        String(entry.quantity),
+        entry.item.unit,
+        String(entry.estimatedCost),
+      ]),
+    ];
+
+    const csv = "\uFEFF" + rows
+      .map((row) =>
+        row
+          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+          .join(","),
+      )
+      .join("\n");
+
+    const blob = new Blob([csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "menu-rekomendasi-rasional.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+    setActionMessage("Menu rekomendasi berhasil diunduh.");
+  }
+
+  async function handleShare() {
+    if (!result || result.status !== "success") return;
+
+    const content = [
+      "Rekomendasi Pangan RASIONAL 7.0",
+      "",
+      ...displayRecommendations.map(
+        (entry) =>
+          `${entry.item.name} - ${entry.quantity} ${entry.item.unit} - ${currencyFormatter.format(entry.estimatedCost)}`,
+      ),
+      "",
+      `Total estimasi: ${currencyFormatter.format(displayTotal)}`,
+    ].join("\n");
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "Rekomendasi Pangan RASIONAL",
+          text: content,
+        });
+        setActionMessage("Menu berhasil dibagikan.");
+      } else {
+        await navigator.clipboard.writeText(content);
+        setActionMessage("Ringkasan rekomendasi berhasil disalin.");
+      }
+    } catch {
+      setActionMessage("Pembagian rekomendasi dibatalkan atau gagal.");
+    }
   }
 
   if (!isReady) {
@@ -137,21 +257,31 @@ export function RecommendationExperience() {
     0,
   );
   const displayRemaining = normalized.input
-    ? Math.max(0, normalized.input.dailyBudget - displayTotal)
+    ? normalized.input.dailyBudget - displayTotal
     : 0;
   const displayFit =
     normalized.input && normalized.input.dailyBudget > 0
       ? Math.min(
-          100,
-          (displayTotal / normalized.input.dailyBudget) * 100,
-        )
+        100,
+        (displayTotal / normalized.input.dailyBudget) * 100,
+      )
       : 0;
+
+  const priceAlternatives = displayRecommendations.flatMap(
+    (recommendation) =>
+      recommendation.replacementAlternatives.map((alternative) => ({
+        ...alternative,
+        sourceItemId: recommendation.item.id,
+        sourceItemName: recommendation.item.name,
+      })),
+  );
 
   function handleReplace(
     itemId: string,
     replacementItemId: string,
   ) {
     if (!result || !normalized.input) return;
+
     const replaced = replaceRecommendationItem(
       displayRecommendations,
       itemId,
@@ -160,7 +290,16 @@ export function RecommendationExperience() {
       normalized.input.householdSize,
       normalized.input.dailyBudget,
     );
-    if (replaced) setCustomRecommendations(replaced);
+
+    if (replaced) {
+      setCustomRecommendations(replaced);
+
+      persistRecommendation(
+        result,
+        selectedAlternativeId,
+        replaced,
+      );
+    }
   }
 
   return (
@@ -329,11 +468,10 @@ export function RecommendationExperience() {
                     setMode(option.value);
                     setCustomRecommendations(null);
                   }}
-                  className={`rounded-2xl border p-4 text-left transition-all ${
-                    mode === option.value
-                      ? "border-brand bg-brand-soft"
-                      : "border-line/80 bg-background hover:border-brand/35"
-                  }`}
+                  className={`rounded-2xl border p-4 text-left transition-all ${mode === option.value
+                    ? "border-brand bg-brand-soft"
+                    : "border-line/80 bg-background hover:border-brand/35"
+                    }`}
                 >
                   <span className="block text-sm font-semibold text-ink">
                     {option.title}
@@ -424,12 +562,17 @@ export function RecommendationExperience() {
                     onClick={() => {
                       setSelectedAlternativeId(alternative.id);
                       setCustomRecommendations(null);
+
+                      persistRecommendation(
+                        result,
+                        alternative.id,
+                        null,
+                      );
                     }}
-                    className={`rounded-2xl border p-4 text-left transition-all ${
-                      selectedAlternativeId === alternative.id
-                        ? "border-brand bg-brand-soft"
-                        : "border-line/80 bg-background hover:border-brand/35"
-                    }`}
+                    className={`rounded-2xl border p-4 text-left transition-all ${selectedAlternativeId === alternative.id
+                      ? "border-brand bg-brand-soft"
+                      : "border-line/80 bg-background hover:border-brand/35"
+                      }`}
                   >
                     <span className="block text-sm font-semibold text-ink">
                       {alternative.label}
@@ -482,7 +625,7 @@ export function RecommendationExperience() {
 
           <section className="grid gap-5 lg:grid-cols-[1fr_1fr]">
             {activeAlternative?.foodSecurity ??
-            result.foodSecurity ? (
+              result.foodSecurity ? (
               <FoodSecurityPanel
                 indicators={
                   activeAlternative?.foodSecurity ??
@@ -531,6 +674,132 @@ export function RecommendationExperience() {
                 })}
               </div>
             </article>
+          </section>
+
+          <section className="rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                <ArrowRightLeft className="size-5" />
+              </span>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+                  Alternatif pangan
+                </p>
+                <h2 className="mt-2 text-xl font-semibold text-ink">
+                  Alternatif Pengganti Pangan
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  Pilih bahan pengganti dari alternatif yang tersedia. Selisih harga
+                  dihitung dari data simulasi, bukan prediksi kenaikan harga pasar.
+                </p>
+              </div>
+            </div>
+
+            {priceAlternatives.length > 0 ? (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {priceAlternatives.map((alternative) => (
+                  <article
+                    key={`${alternative.sourceItemId}-${alternative.itemId}`}
+                    className="rounded-2xl border border-line/80 bg-background p-4"
+                  >
+                    <p className="text-xs text-muted-foreground">
+                      Pengganti {alternative.sourceItemName}
+                    </p>
+
+                    <h3 className="mt-2 font-semibold text-ink">
+                      {alternative.name}
+                    </h3>
+
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      {alternative.reason}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      <span className="text-xs font-semibold text-brand">
+                        {alternative.priceDifference === 0
+                          ? "Selisih harga satuan: Rp0"
+                          : `Selisih harga satuan: ${alternative.priceDifference > 0 ? "+" : "−"}${currencyFormatter.format(Math.abs(alternative.priceDifference))}`}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleReplace(
+                            alternative.sourceItemId,
+                            alternative.itemId,
+                          )
+                        }
+                        className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-foreground hover:bg-brand/90"
+                      >
+                        Gunakan pengganti
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-5 rounded-xl bg-background p-4 text-sm text-muted-foreground">
+                Belum tersedia alternatif pengganti untuk kombinasi ini.
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+              Langkah berikutnya
+            </p>
+
+            <h2 className="mt-2 text-xl font-semibold text-ink">
+              Aksi Selanjutnya
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Simpan hasil rekomendasi atau gunakan sebagai acuan perencanaan
+              kebutuhan pangan rumah tangga.
+            </p>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={handleSave}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-foreground hover:bg-brand/90"
+              >
+                <Save className="size-4" />
+                Simpan
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-background px-4 text-sm font-semibold text-ink hover:border-brand/40"
+              >
+                <Download className="size-4" />
+                Unduh Menu
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-background px-4 text-sm font-semibold text-ink hover:border-brand/40"
+              >
+                <Share2 className="size-4" />
+                Bagikan
+              </button>
+            </div>
+
+            {actionMessage && (
+              <p role="status" className="mt-4 flex items-center gap-2 text-sm text-brand">
+                <CheckCircle2 className="size-4 shrink-0" />
+                {actionMessage}
+              </p>
+            )}
+
+            {saveError && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {saveError}
+              </p>
+            )}
           </section>
 
           <section className="rounded-3xl border border-signal/35 bg-signal-soft p-5 sm:p-6">

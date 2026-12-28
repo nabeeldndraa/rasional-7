@@ -4,12 +4,10 @@ import {
   CalendarDays,
   FlaskConical,
   LayoutDashboard,
-  MapPin,
   ShieldCheck,
   ShoppingBasket,
   ShoppingCart,
   UtensilsCrossed,
-  WalletCards,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -30,8 +28,6 @@ const navItems: NavItem[] = [
     icon: ShoppingBasket,
     href: "/dashboard/profil-rumah-tangga",
   },
-  { label: "Lokasi", icon: MapPin, href: "/dashboard/lokasi" },
-  { label: "Anggaran", icon: WalletCards, href: "/dashboard/anggaran" },
   {
     label: "Rekomendasi Pangan",
     icon: UtensilsCrossed,
@@ -42,18 +38,8 @@ const navItems: NavItem[] = [
     icon: CalendarDays,
     href: "/dashboard/meal-planner",
   },
-  {
-    label: "Shopping List",
-    icon: ShoppingCart,
-    href: "/dashboard/shopping-list",
-  },
-  { label: "Analisis Ketahanan", icon: ShieldCheck },
-  {
-    label: "Analisis Anggaran",
-    icon: FlaskConical,
-    href: "/dashboard/analisis-anggaran",
-  },
-  { label: "Simulasi Anggaran", icon: FlaskConical },
+ 
+  
 ];
 
 export function DashboardSidebar({

@@ -32,6 +32,7 @@ export type FoodNutrition = {
 export type FoodItem = {
   id: string;
   name: string;
+  image?: string;
   category: FoodCategory;
   budgetCategory: BudgetCategory;
   groupLabel: string;

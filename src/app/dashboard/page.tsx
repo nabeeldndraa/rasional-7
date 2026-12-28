@@ -6,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardOverview user={{ name: "Keluarga Demo", email: "demo@rasional.id" }} />;
+  return <DashboardOverview user={{ name: "Keluarga Sejahtera", email: "demo@rasional.id" }} />;
 }

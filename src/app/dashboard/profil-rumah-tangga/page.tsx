@@ -367,7 +367,7 @@ export default function HouseholdProfilePage() {
             </p>
           </div>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_300px]">
+         <div className="w-full">
 
             {/* Main form */}
             <section className="profile-reveal profile-delay-1 min-w-0 overflow-hidden rounded-[26px] border border-[#E2E6DB] bg-[#FCFAF6] shadow-[0_8px_35px_rgba(20,51,38,.045)]">
@@ -396,123 +396,6 @@ export default function HouseholdProfilePage() {
                 <HouseholdProfileForm />
               </div>
             </section>
-
-            {/* Sidebar */}
-            <aside className="profile-reveal profile-delay-2 space-y-5">
-
-              {/* Family companion */}
-              <section className="relative overflow-hidden rounded-[25px] bg-[#183D2B] p-5 text-white">
-                <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full border border-white/10" />
-
-                <div className="relative">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-[.18em] text-[#B9D1B0]">
-                      FAMILY NOTES
-                    </span>
-                    <span className="text-lg">🏡</span>
-                  </div>
-
-                  <h3 className="mt-5 text-base font-bold">
-                    Mengapa profil ini penting?
-                  </h3>
-
-                  <p className="mt-2 text-[11px] leading-6 text-[#D5E2D5]">
-                    Semakin sesuai informasi yang diberikan,
-                    semakin baik sistem memahami konteks
-                    kebutuhan rumah tanggamu.
-                  </p>
-
-                  <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.07] p-3.5">
-                    <p className="text-[10px] font-semibold text-[#E8D9A9]">
-                      ✦ Ingat!
-                    </p>
-                    <p className="mt-1 text-[10px] leading-5 text-[#D5E2D5]">
-                      Gunakan data yang aktual agar hasil
-                      perencanaan lebih relevan.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              {/* Benefits */}
-              <section className="rounded-[25px] border border-[#E2E6DB] bg-white p-5 shadow-[0_5px_25px_rgba(20,51,38,.035)]">
-                <p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#82977D]">
-                  WHY IT MATTERS
-                </p>
-
-                <h3 className="mt-2 text-sm font-bold text-[#143326]">
-                  Manfaat Profil Keluarga
-                </h3>
-
-                <div className="mt-4 space-y-4">
-                  {PROFILE_BENEFITS.map((benefit) => (
-                    <div key={benefit.number} className="flex gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF3EA] text-sm text-[#456B4A]">
-                        {benefit.icon}
-                      </span>
-
-                      <div>
-                        <p className="text-[9px] font-bold text-[#91A08F]">
-                          {benefit.number}
-                        </p>
-                        <h4 className="mt-0.5 text-xs font-semibold text-[#31513A]">
-                          {benefit.title}
-                        </h4>
-                        <p className="mt-1 text-[10px] leading-5 text-[#89938A]">
-                          {benefit.description}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Location shortcut */}
-              <Link
-                href="/household/location"
-                className="profile-hover group flex items-center gap-3 rounded-[24px] border border-[#DDE5D9] bg-[#E9EFE4] p-4"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-lg text-[#31583A]">
-                  ⌖
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-[#31513A]">
-                    Konteks Wilayah
-                  </span>
-                  <span className="mt-1 block text-[10px] text-[#89938A]">
-                    Atur lokasi rumah tangga
-                  </span>
-                </span>
-
-                <span className="text-sm text-[#789477] transition-transform group-hover:translate-x-1">
-                  →
-                </span>
-              </Link>
-
-              {/* Budget shortcut */}
-              <Link
-                href="/household/budget"
-                className="profile-hover group flex items-center gap-3 rounded-[24px] border border-[#E2E6DB] bg-white p-4"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F0EC] text-lg text-[#31583A]">
-                  ◫
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-[#31513A]">
-                    Pengelolaan Anggaran
-                  </span>
-                  <span className="mt-1 block text-[10px] text-[#89938A]">
-                    Atur pagu dan prioritas pangan
-                  </span>
-                </span>
-
-                <span className="text-sm text-[#789477] transition-transform group-hover:translate-x-1">
-                  →
-                </span>
-              </Link>
-            </aside>
           </div>
         </section>
 

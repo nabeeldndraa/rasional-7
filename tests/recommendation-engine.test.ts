@@ -29,6 +29,10 @@ function createHousehold(overrides?: {
       preferences: overrides?.preferences ?? "makanan lokal",
       allergies: overrides?.allergies,
       specialNotes: overrides?.specialNotes,
+      nutritionPriorities: [],
+      foodPreferences: [],
+      specialConditions: [],
+      goals: [],
     },
     location: {
       province: "jawa-barat",
