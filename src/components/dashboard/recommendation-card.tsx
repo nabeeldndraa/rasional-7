@@ -1,11 +1,4 @@
-
-import {
-  ChevronDown,
-  Info,
-  Leaf,
-  Sparkles,
-  ArrowRightLeft,
-} from "lucide-react";
+import { ChevronDown, ArrowRightLeft } from "lucide-react";
 import { useState } from "react";
 import type { RecommendationItem } from "@/types/recommendation";
 
@@ -15,37 +8,14 @@ const currencyFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
 });
 
-const categoryCardStyles = {
-  "makanan-pokok":
-    "bg-[#FFF3DC] border-[#F1D9AA] hover:border-[#E5C47E]",
-  "protein-hewani":
-    "bg-[#FCEBE3] border-[#EBCFC0] hover:border-[#DDAF98]",
-  "protein-nabati":
-    "bg-[#EDF1DF] border-[#D5DFC0] hover:border-[#B9CA9C]",
-  sayuran:
-    "bg-[#E5F2E7] border-[#C9DEC9] hover:border-[#A8CBAA]",
-  "buah-buahan":
-    "bg-[#F9E9ED] border-[#EBD0D8] hover:border-[#DDB5C1]",
-  "bahan-tambahan":
-    "bg-[#EAF0F8] border-[#D2DDEC] hover:border-[#B7C9E1]",
-} as const;
-
-const categoryLabels = {
-  "makanan-pokok": "Makanan pokok",
-  "protein-hewani": "Protein hewani",
-  "protein-nabati": "Protein nabati",
-  sayuran: "Sayuran",
-  "buah-buahan": "Buah-buahan",
-  "bahan-tambahan": "Bahan tambahan",
-} as const;
-
-const categoryImageBackground = {
-  "makanan-pokok": "bg-[#FFF1D6]",
-  "protein-hewani": "bg-[#FCE8DE]",
-  "protein-nabati": "bg-[#EAF1D9]",
-  sayuran: "bg-[#DFF1E5]",
-  "buah-buahan": "bg-[#F9E5E9]",
-  "bahan-tambahan": "bg-[#E6EDF8]",
+// [label, warna latar gambar, warna aksen, ikon cadangan]
+const categories = {
+  "makanan-pokok": ["Makanan pokok", "#FBE8BC", "#B7801F", "🍚"],
+  "protein-hewani": ["Protein hewani", "#F9D9C8", "#B85C38", "🍗"],
+  "protein-nabati": ["Protein nabati", "#E2EBC6", "#6E7F32", "🫘"],
+  sayuran: ["Sayuran", "#CFE9D4", "#2F7A4A", "🥬"],
+  "buah-buahan": ["Buah-buahan", "#F6D5DF", "#A94F6B", "🍎"],
+  "bahan-tambahan": ["Bahan tambahan", "#D9E3F5", "#4A679B", "🧂"],
 } as const;
 
 const scoreLabels: Record<string, string> = {
@@ -56,171 +26,112 @@ const scoreLabels: Record<string, string> = {
   diversity: "Keberagaman",
 };
 
+const clamp = (value: number) => Math.min(Math.max(value, 0), 100);
+
 export function RecommendationCard({
   recommendation,
   onReplace,
 }: {
   recommendation: RecommendationItem;
-  onReplace?: (
-    itemId: string,
-    replacementItemId: string,
-  ) => void;
+  onReplace?: (itemId: string, replacementItemId: string) => void;
 }) {
   const { item } = recommendation;
   const [imageError, setImageError] = useState(false);
+  const [label, background, accent, emoji] = categories[item.category];
 
   return (
-    <article
-      className={`rounded-2xl border transition-all duration-200 hover:shadow-sm ${categoryCardStyles[item.category]}`} >
-      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <div className={`grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl p-2 sm:size-24 ${categoryImageBackground[item.category]}`} >
-            {item.image && !imageError ? (
-              <img
-                src={item.image}
-                alt={item.name}
-                className="size-full object-contain"
-                loading="lazy"
-                onError={() => setImageError(true)}
-              />
-            ) : (
-              <Leaf
-                aria-hidden="true"
-                className="size-7 text-brand"
-              />
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <span className="text-xs font-medium text-brand">
-              {categoryLabels[item.category]}
-            </span>
-
-            <h3 className="mt-1 text-base font-semibold text-ink">
-              {item.name}
-            </h3>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              {recommendation.quantity} {item.unit}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-4 sm:justify-end">
-          <div className="sm:text-right">
-            <p className="text-base font-semibold text-ink">
-              {currencyFormatter.format(recommendation.estimatedCost)}
-            </p>
-            <span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Sparkles className="size-3.5 text-brand" />
-              Skor {recommendation.finalScore.toFixed(0)}
-            </span>
-          </div>
-        </div>
+    <article className="self-start overflow-hidden rounded-[28px] border border-[#DCE4D6] bg-white shadow-[0_14px_35px_-26px_rgba(20,51,38,.55)] transition hover:-translate-y-1 hover:shadow-lg">
+      <div className="relative flex h-44 items-center justify-center p-4" style={{ background }}>
+        {item.image && !imageError ? (
+          <img
+            src={item.image}
+            alt={item.name}
+            className="size-full object-contain drop-shadow-lg"
+            loading="lazy"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <span aria-hidden="true" className="text-7xl">{emoji}</span>
+        )}
+        <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs font-bold shadow-sm" style={{ color: accent }}>
+          {label}
+        </span>
+        <span className="absolute right-4 top-4 grid size-14 place-items-center rounded-full bg-[#143326] text-center text-white shadow-md">
+          <span className="leading-none">
+            <b className="block text-lg">{recommendation.finalScore.toFixed(0)}</b>
+            <span className="text-[10px]">skor</span>
+          </span>
+        </span>
       </div>
 
-      <div className="border-t border-line/70 px-4 py-3 sm:px-5">
-        <details className="group/details">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-brand">
-            <span>Lihat detail rekomendasi</span>
-            <ChevronDown
-              aria-hidden="true"
-              className="size-4 transition-transform group-open/details:rotate-180"
-            />
+      <div className="p-5">
+        <h3 className="text-xl font-extrabold text-[#143326]">{item.name}</h3>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-xl bg-[#F3F7EF] px-3 py-2 text-sm font-semibold text-[#143326]">
+            {recommendation.quantity} {item.unit}
+          </span>
+          <span className="text-2xl font-extrabold text-[#1F5138]">
+            {currencyFormatter.format(recommendation.estimatedCost)}
+          </span>
+        </div>
+
+        <details className="group/details mt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-[#143326] py-3 text-sm font-bold text-white hover:bg-[#24543B]">
+            Lihat detail
+            <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open/details:rotate-180" />
           </summary>
 
-          <div className="mt-4 space-y-4">
-            <p className="text-sm leading-6 text-muted-foreground">
-              {recommendation.reason}
-            </p>
+          <div className="mt-4 space-y-4 text-[#143326]">
+            <p className="text-sm leading-6">{recommendation.reason}</p>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-brand-soft p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-brand">
-                  <Leaf aria-hidden="true" className="size-4" />
-                  Kelebihan
-                </div>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {recommendation.benefit}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-sand p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Info aria-hidden="true" className="size-4" />
-                  Keterbatasan data
-                </div>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {recommendation.limitation}
-                </p>
-              </div>
+            <div className="rounded-2xl bg-[#E3EEDE] p-4">
+              <p className="text-sm font-bold">✅ Kelebihan</p>
+              <p className="mt-1 text-xs leading-5">{recommendation.benefit}</p>
+            </div>
+            <div className="rounded-2xl bg-[#FBF0D3] p-4">
+              <p className="text-sm font-bold">ℹ️ Keterbatasan data</p>
+              <p className="mt-1 text-xs leading-5">{recommendation.limitation}</p>
             </div>
 
             <div>
-              <p className="mb-3 text-xs font-semibold text-ink">
-                Komponen penilaian rekomendasi
-              </p>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {Object.entries(recommendation.scoreComponents).map(
-                  ([key, value]) => (
-                    <div
-                      key={key}
-                      className="rounded-xl border border-line/70 p-3"
-                    >
-                      <span className="block text-xs text-muted-foreground">
-                        {scoreLabels[key] ?? key}
-                      </span>
-                      <span className="mt-1 block text-sm font-semibold text-ink">
-                        {value.toFixed(0)}
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
+              <p className="text-sm font-bold">Komponen penilaian</p>
+              {Object.entries(recommendation.scoreComponents).map(([key, value]) => (
+                <div key={key} className="mt-2">
+                  <div className="flex justify-between gap-2 text-xs">
+                    <span>{scoreLabels[key] ?? key}</span>
+                    <b>{value.toFixed(0)}</b>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#E8EDE3]">
+                    <div className="h-full rounded-full" style={{ width: `${clamp(value)}%`, background: accent }} />
+                  </div>
+                </div>
+              ))}
             </div>
 
             {recommendation.replacementAlternatives.length > 0 && (
-              <div className="rounded-xl border border-line/70 bg-background p-4">
-                <div className="flex items-center gap-2">
-                  <ArrowRightLeft className="size-4 text-brand" />
-                  <p className="text-sm font-semibold text-ink">
-                    Alternatif bahan pangan
-                  </p>
-                </div>
-
-                <div className="mt-3 space-y-2">
-                  {recommendation.replacementAlternatives.map(
-                    (alternative) => (
-                      <button
-                        key={alternative.itemId}
-                        type="button"
-                        onClick={() =>
-                          onReplace?.(
-                            recommendation.item.id,
-                            alternative.itemId,
-                          )
-                        }
-                        className="flex w-full flex-col gap-2 rounded-xl border border-line/70 bg-card p-3 text-left transition-colors hover:border-brand/40 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <span>
-                          <span className="block text-sm font-semibold text-ink">
-                            {alternative.name}
-                          </span>
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            {alternative.reason}
-                          </span>
-                        </span>
-
-                        <span className="shrink-0 text-xs font-semibold text-brand">
-                          {alternative.priceDifference === 0
-                            ? "Harga sama"
-                            : `${alternative.priceDifference > 0 ? "+" : ""}${currencyFormatter.format(alternative.priceDifference)}`}
-                        </span>
-                      </button>
-                    ),
-                  )}
-                </div>
+              <div>
+                <p className="flex items-center gap-2 text-sm font-bold">
+                  <ArrowRightLeft aria-hidden="true" className="size-4" />
+                  Ketuk untuk mengganti
+                </p>
+                {recommendation.replacementAlternatives.map((alternative) => (
+                  <button
+                    key={alternative.itemId}
+                    type="button"
+                    onClick={() => onReplace?.(item.id, alternative.itemId)}
+                    className="mt-2 w-full rounded-2xl border-2 border-[#DCE4D6] p-3 text-left transition hover:border-[#1F5138] hover:bg-[#F3F7EF]"
+                  >
+                    <span className="flex flex-wrap justify-between gap-2 text-sm font-bold">
+                      <span>{alternative.name}</span>
+                      <span className="text-[#1F5138]">
+                        {alternative.priceDifference === 0
+                          ? "Harga sama"
+                          : `${alternative.priceDifference > 0 ? "+" : ""}${currencyFormatter.format(alternative.priceDifference)}`}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-xs text-[#66776A]">{alternative.reason}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>

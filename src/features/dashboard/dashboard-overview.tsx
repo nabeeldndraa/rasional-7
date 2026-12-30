@@ -1,23 +1,8 @@
 "use client";
 
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  CircleDollarSign,
-  ShoppingCart,
-  MapPin,
-  Sparkles,
-  UsersRound,
-  UtensilsCrossed,
-  Wallet,
-  TrendingUp,
-  PiggyBank,
-  Percent,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, CircleDollarSign, ShoppingCart, MapPin, UsersRound, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import type { DemoUser } from "@/features/auth/types";
-import { DashboardSummaryCard } from "@/components/dashboard/dashboard-summary-card";
 import { useRecommendationResult } from "@/hooks/use-recommendation-result";
 import { useRecommendationHistory } from "@/hooks/use-recommendation-history";
 import { createRecommendationFingerprint } from "@/lib/recommendation/normalizer";
@@ -26,868 +11,335 @@ import { useHouseholdStorage } from "@/hooks/use-household-storage";
 import { usePlanningStorage } from "@/hooks/use-planning-storage";
 import { getHouseholdCompleteness } from "@/lib/household-storage";
 import { calculateBudgetAnalytics } from "@/lib/budget-analytics";
-import type { DashboardSummary } from "@/types/dashboard";
 
-const periodLabels = {
-  harian: "Harian",
-  mingguan: "Mingguan",
-  bulanan: "Bulanan",
-} as const;
-
-const currencyFormatter = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
-
-const categoryColors: Record<string, string> = {
-  "makanan-pokok": "bg-emerald-500",
-  "protein-hewani": "bg-amber-500",
-  "protein-nabati": "bg-teal-500",
-  sayuran: "bg-blue-500",
-  "sayur-buah": "bg-blue-500",
-  "buah-buahan": "bg-violet-500",
-  "bahan-tambahan": "bg-orange-500",
+const periodLabels = { harian: "Harian", mingguan: "Mingguan", bulanan: "Bulanan" } as const;
+const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+const colors: Record<string, string> = {
+  "makanan-pokok": "#1F7A4D",
+  "protein-hewani": "#E3A72F",
+  "protein-nabati": "#2A9D8F",
+  sayuran: "#78A96B",
+  "sayur-buah": "#78A96B",
+  "buah-buahan": "#8E6BBF",
+  "bahan-tambahan": "#D9773F",
 };
+const card = "rounded-[28px] border border-[#DCE4D6] bg-white p-5 shadow-[0_14px_35px_-28px_rgba(20,51,38,.55)] sm:p-6";
+const button = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#143326] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#24543B]";
+
+const menu = [
+  { title: "Profil", href: "/dashboard/profil-rumah-tangga", icon: UsersRound },
+  { title: "Lokasi", href: "/dashboard/lokasi", icon: MapPin },
+  { title: "Anggaran", href: "/dashboard/anggaran", icon: CircleDollarSign },
+  { title: "Rekomendasi", href: "/dashboard/rekomendasi", icon: UtensilsCrossed },
+  { title: "Meal Planner", href: "/dashboard/meal-planner", icon: CalendarDays },
+  { title: "Shopping List", href: "/dashboard/shopping-list", icon: ShoppingCart },
+  { title: "Analisis Anggaran", href: "/dashboard/analisis-anggaran", icon: CircleDollarSign },
+];
+
+function Mascot({ sad = false }: { sad?: boolean }) {
+  return (
+    <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0 sm:h-40 sm:w-40" aria-hidden="true">
+      <path d="M22 62C20 38 38 34 44 38C48 22 74 22 78 38C90 32 102 44 98 62Z" fill="#fff" />
+      <path d="M62 27C62 12 74 7 86 10C84 23 75 29 62 27Z" fill="#A9C99A" />
+      <path d="M14 60H106C104 90 86 110 60 110C34 110 16 90 14 60Z" fill="#E3A72F" />
+      <path d="M18 70H102" stroke="#F5EFE6" strokeWidth="5" />
+      <circle cx="46" cy="84" r="4" fill="#143326" />
+      <circle cx="74" cy="84" r="4" fill="#143326" />
+      <path d={sad ? "M50 100Q60 91 70 100" : "M50 94Q60 103 70 94"} stroke="#143326" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {sad ? <path d="M82 88Q88 97 82 100Q76 97 82 88Z" fill="#8CC7E8" /> : null}
+    </svg>
+  );
+}
+
+function Heading({ title, text }: { title: string; text: string }) {
+  return (
+    <div>
+      <h2 className="flex items-center gap-3 text-xl font-bold text-[#143326]">
+        <span className="h-7 w-2 shrink-0 rounded-full bg-[#E3A72F]" />
+        {title}
+      </h2>
+      <p className="mt-1 text-sm text-[#66776A]">{text}</p>
+    </div>
+  );
+}
+
+function Distribution({ items }: { items: { id: string; label: string; cost: number; percentage: number }[] }) {
+  return (
+    <div className="mt-5 space-y-4">
+      <div className="flex h-5 overflow-hidden rounded-full bg-[#E8EDE3]">
+        {items.map((item) => (
+          <div key={item.id} style={{ width: `${item.percentage}%`, background: colors[item.id] ?? "#1F5138" }} title={`${item.label}: ${rupiah.format(item.cost)}`} />
+        ))}
+      </div>
+      {items.map((item) => (
+        <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#F7F4EC] p-3 text-sm">
+          <span className="flex items-center gap-2 font-semibold text-[#143326]">
+            <span className="size-4 shrink-0 rounded-md" style={{ background: colors[item.id] ?? "#1F5138" }} />
+            {item.label}
+          </span>
+          <span className="text-right">
+            <b className="block text-[#143326]">{rupiah.format(item.cost)}</b>
+            <span className="text-xs text-[#66776A]">{item.percentage.toFixed(1)}%</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Empty({ text, href, action }: { text: string; href: string; action: string }) {
+  return (
+    <div className="mt-5 rounded-3xl border-2 border-dashed border-[#B9CDB2] bg-[#F3F7EF] p-7 text-center">
+      <span aria-hidden="true" className="text-5xl">🧺</span>
+      <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#52685A]">{text}</p>
+      <Link href={href} className={`${button} mt-4`}>{action}<ArrowRight aria-hidden="true" className="size-4" /></Link>
+    </div>
+  );
+}
 
 export function DashboardOverview({ user }: { user: DemoUser }) {
-  const {
-    data,
-    isReady,
-    error: householdError,
-  } = useHouseholdStorage();
-
-  const {
-    data: planningData,
-    isReady: planningReady,
-    error: planningError,
-  } = usePlanningStorage();
-
-  const {
-    savedResult,
-    isReady: recommendationReady,
-  } = useRecommendationResult();
-
+  const { data, isReady, error: householdError } = useHouseholdStorage();
+  const { data: planningData, isReady: planningReady, error: planningError } = usePlanningStorage();
+  const { savedResult, isReady: recommendationReady } = useRecommendationResult();
   const history = useRecommendationHistory();
 
-  const completeness = getHouseholdCompleteness(data);
-
-  const province = locationProvinces.find(
-    (item) => item.id === data.location?.province,
-  );
-
-  const city = province?.cities.find(
-    (item) => item.id === data.location?.cityId,
-  );
-
-  const locationLabel = city
-    ? `${city.label}, ${province?.label ?? ""}`
-    : "Belum diisi";
-
-  const analytics = calculateBudgetAnalytics(
-    data.budget,
-    planningData.mealPlan,
-    planningData.shoppingList,
-  );
-
-  const savedRecommendation = savedResult?.result ?? null;
-
-  const currentRecommendationFingerprint = savedResult
-    ? createRecommendationFingerprint(
-      data,
-      savedResult.preferenceOverride ?? undefined,
-      savedResult.result.mode,
-      JSON.stringify(history.history.entries.slice(-12)),
-    )
-    : null;
-
-  const recommendationIsStale =
-    savedRecommendation !== null &&
-    savedRecommendation.inputFingerprint !==
-    currentRecommendationFingerprint;
-
-  const selectedAlternative =
-    savedRecommendation?.alternatives.find(
-      (alternative) =>
-        alternative.id === savedResult?.selectedAlternativeId,
-    ) ?? null;
-
-  const dashboardRecommendations = savedResult
-    ? savedResult.customRecommendations ??
-    selectedAlternative?.recommendations ??
-    savedRecommendation?.recommendations ??
-    []
-    : [];
-
-  const recommendationTotal = dashboardRecommendations.reduce(
-    (total, item) => total + item.estimatedCost,
-    0,
-  );
-
-  const recommendationDailyBudget =
-    savedRecommendation?.normalizedInput?.dailyBudget ?? 0;
-
-  const recommendationRemaining = Math.max(
-    0,
-    recommendationDailyBudget - recommendationTotal,
-  );
-
-  const recommendationCategories = [
-    { id: "makanan-pokok", label: "Makanan pokok" },
-    { id: "protein-hewani", label: "Protein hewani" },
-    { id: "protein-nabati", label: "Protein nabati" },
-    { id: "sayur-buah", label: "Sayur dan buah" },
-    { id: "bahan-tambahan", label: "Bahan tambahan" },
-  ].map((category) => {
-    const items = dashboardRecommendations.filter(
-      (item) => item.item.budgetCategory === category.id,
-    );
-
-    const cost = items.reduce(
-      (total, item) => total + item.estimatedCost,
-      0,
-    );
-
-    return {
-      ...category,
-      cost,
-      percentage:
-        recommendationTotal > 0
-          ? (cost / recommendationTotal) * 100
-          : 0,
-    };
-  });
-
-  const summaryItems: DashboardSummary[] = [
-    {
-      label: "Nama kepala rumah tangga",
-      value: data.profile?.headName ?? "Belum diisi",
-      helper: data.profile
-        ? "Data profil rumah tangga"
-        : "Lengkapi profil untuk mulai",
-      icon: "family",
-      sourceLabel: data.profile ? "Data pengguna" : "Belum diisi",
-    },
-    {
-      label: "Jumlah anggota keluarga",
-      value: data.profile
-        ? `${data.profile.members.length} orang`
-        : "Belum diisi",
-      helper: data.profile
-        ? "Dihitung dari anggota yang disimpan"
-        : "Tambahkan anggota keluarga",
-      icon: "family",
-      sourceLabel: data.profile ? "Data pengguna" : "Belum diisi",
-    },
-    {
-      label: "Lokasi rumah tangga",
-      value: locationLabel,
-      helper: data.location
-        ? "Provinsi dan kabupaten/kota yang dipilih"
-        : "Pilih lokasi rumah tangga",
-      icon: "location",
-      sourceLabel: data.location ? "Data pengguna" : "Belum diisi",
-    },
-    {
-      label: "Periode anggaran",
-      value: data.budget
-        ? periodLabels[data.budget.period]
-        : "Belum diisi",
-      helper: data.budget
-        ? "Periode pengelolaan anggaran"
-        : "Pilih periode anggaran",
-      icon: "period",
-      sourceLabel: data.budget ? "Data pengguna" : "Belum diisi",
-    },
-    {
-      label: "Status kelengkapan",
-      value:
-        completeness.status === "lengkap"
-          ? "Lengkap"
-          : completeness.status === "sebagian"
-            ? "Sebagian"
-            : "Belum diisi",
-      helper: `${completeness.completedSections}/${completeness.totalSections} bagian terisi`,
-      icon: "status",
-      sourceLabel: "Status data",
-    },
-  ];
-
   if (!isReady || !planningReady || !recommendationReady) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center text-sm text-muted-foreground">
-        Memuat data dashboard...
-      </div>
-    );
+    return <div className="grid min-h-[60vh] place-items-center text-sm text-muted-foreground">Memuat data dashboard...</div>;
   }
 
-  const budgetCards = [
-    {
-      title: "Total anggaran pangan",
-      value: currencyFormatter.format(analytics.totalBudget),
-      description: data.budget
-        ? `Anggaran ${periodLabels[data.budget.period].toLowerCase()} rumah tangga`
-        : "Anggaran belum diatur",
-      icon: Wallet,
-      iconStyle: "bg-brand-soft text-brand",
-    },
-    {
-      title: "Estimasi pengeluaran",
-      value: currencyFormatter.format(analytics.shoppingCost),
-      description: planningData.shoppingList
-        ? "Berdasarkan daftar belanja"
-        : "Belum ada daftar belanja",
-      icon: TrendingUp,
-      iconStyle: "bg-signal-soft text-ink",
-    },
-    {
-      title: "Sisa anggaran",
-      value: currencyFormatter.format(analytics.remainingBudget),
-      description:
-        analytics.remainingBudget < 0
-          ? "Pengeluaran melebihi anggaran"
-          : "Anggaran yang masih tersedia",
-      icon: PiggyBank,
-      iconStyle:
-        analytics.remainingBudget < 0
-          ? "bg-destructive/10 text-destructive"
-          : "bg-brand-soft text-brand",
-    },
-    {
-      title: "Penggunaan anggaran",
-      value: `${analytics.usedPercentage.toFixed(1)}%`,
-      description: "Persentase dari total anggaran",
-      icon: Percent,
-      iconStyle: "bg-signal-soft text-ink",
-    },
+  const completeness = getHouseholdCompleteness(data);
+  const province = locationProvinces.find((item) => item.id === data.location?.province);
+  const city = province?.cities.find((item) => item.id === data.location?.cityId);
+  const analytics = calculateBudgetAnalytics(data.budget, planningData.mealPlan, planningData.shoppingList);
+  const saved = savedResult?.result ?? null;
+  const fingerprint = savedResult
+    ? createRecommendationFingerprint(data, savedResult.preferenceOverride ?? undefined, savedResult.result.mode, JSON.stringify(history.history.entries.slice(-12)))
+    : null;
+  const isStale = saved !== null && saved.inputFingerprint !== fingerprint;
+  const alternative = saved?.alternatives.find((item) => item.id === savedResult?.selectedAlternativeId);
+  const picks = savedResult
+    ? savedResult.customRecommendations ?? alternative?.recommendations ?? saved?.recommendations ?? []
+    : [];
+  const total = picks.reduce((sum, item) => sum + item.estimatedCost, 0);
+  const remaining = Math.max(0, (saved?.normalizedInput?.dailyBudget ?? 0) - total);
+
+  const basket = [
+    ["makanan-pokok", "Makanan pokok"],
+    ["protein-hewani", "Protein hewani"],
+    ["protein-nabati", "Protein nabati"],
+    ["sayur-buah", "Sayur dan buah"],
+    ["bahan-tambahan", "Bahan tambahan"],
+  ]
+    .map(([id, label]) => {
+      const cost = picks.filter((item) => item.item.budgetCategory === id).reduce((sum, item) => sum + item.estimatedCost, 0);
+      return { id, label, cost, percentage: total > 0 ? (cost / total) * 100 : 0 };
+    })
+    .filter((item) => item.cost > 0);
+
+  const planner = analytics.categoryBreakdown
+    .filter((item) => item.cost > 0)
+    .sort((a, b) => b.cost - a.cost)
+    .map((item) => ({ id: item.category, label: item.label, cost: item.cost, percentage: item.percentage }));
+
+  const used = Math.min(Math.max(analytics.usedPercentage, 0), 100);
+  const complete = completeness.status === "lengkap";
+  const message = analytics.overBudget
+    ? "Ups, belanja sudah melewati anggaran. Yuk cek lagi daftarnya."
+    : complete
+      ? "Data rumah tanggamu lengkap. Saatnya merencanakan menu!"
+      : "Lengkapi profil, lokasi, dan anggaran supaya ringkasanmu akurat.";
+
+  const info = [
+    ["👤", "Kepala rumah tangga", data.profile?.headName ?? "Belum diisi"],
+    ["👨‍👩‍👧", "Anggota keluarga", data.profile ? `${data.profile.members.length} orang` : "Belum diisi"],
+    ["📍", "Lokasi", city ? `${city.label}, ${province?.label ?? ""}` : "Belum diisi"],
+    ["🗓️", "Periode anggaran", data.budget ? periodLabels[data.budget.period] : "Belum diisi"],
+    ["✅", "Kelengkapan data", `${completeness.completedSections}/${completeness.totalSections} bagian terisi`],
   ];
 
-  const progressWidth = Math.min(
-    Math.max(analytics.usedPercentage, 0),
-    100,
-  );
+  const steps = [
+    { label: "Isi profil", done: Boolean(data.profile), href: "/dashboard/profil-rumah-tangga" },
+    { label: "Atur lokasi", done: Boolean(data.location), href: "/dashboard/lokasi" },
+    { label: "Atur anggaran", done: Boolean(data.budget), href: "/dashboard/anggaran" },
+    { label: "Susun menu", done: analytics.plannerCost > 0, href: "/dashboard/meal-planner" },
+    { label: "Daftar belanja", done: analytics.shoppingCost > 0, href: "/dashboard/shopping-list" },
+    { label: "Rekomendasi", done: saved?.status === "success" && !isStale, href: "/dashboard/rekomendasi" },
+  ];
+  const doneCount = steps.filter((step) => step.done).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px]">
-      <section className="relative overflow-hidden rounded-[2rem] bg-ink px-6 py-8 text-brand-foreground sm:px-8 sm:py-10">
-        <div className="absolute -right-16 -top-20 size-64 rounded-full border-[38px] border-signal/20" />
-        <div className="relative max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-signal">
-            Dashboard rumah tangga
-          </p>
-          <h1 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            Selamat datang, {user.name}.
-          </h1>
-          <p className="mt-4 max-w-xl leading-7 text-brand-foreground/70">
-            Pantau anggaran, estimasi pengeluaran, dan perencanaan
-            konsumsi pangan rumah tangga Anda.
-          </p>
+    <div className="mx-auto w-full max-w-[1100px] space-y-7">
+      <section className="flex flex-col items-center gap-5 overflow-hidden rounded-[32px] border-b-8 border-[#E3A72F] bg-[#143326] bg-[radial-gradient(rgba(245,239,230,.13)_1.5px,transparent_1.5px)] bg-[length:22px_22px] p-7 text-white sm:flex-row sm:justify-between sm:p-10">
+        <div>
+          <h1 className="text-3xl font-extrabold sm:text-4xl">Selamat datang, {user.name}.</h1>
+          <p className="mt-4 max-w-md rounded-2xl bg-[#F5EFE6] px-5 py-4 text-sm font-medium leading-6 text-[#143326]">{message}</p>
+          <Link href={complete ? "/dashboard/meal-planner" : "/dashboard/profil-rumah-tangga"} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#E3A72F] px-6 py-3 text-sm font-bold text-[#143326] hover:bg-[#F0BC52]">
+            {complete ? "Buka Meal Planner" : "Lengkapi profil"}<ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
         </div>
+        <Mascot sad={analytics.overBudget} />
       </section>
 
       {householdError || planningError ? (
-        <div
-          role="alert"
-          className="mt-5 rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          {householdError || planningError}
-        </div>
+        <div role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">{householdError || planningError}</div>
       ) : null}
 
-      {completeness.status !== "lengkap" ? (
-        <section className="mt-5 flex flex-col gap-4 rounded-3xl border border-signal/35 bg-signal-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-signal text-ink">
-              <Sparkles aria-hidden="true" className="size-4" />
-            </span>
-            <div>
-              <h2 className="font-semibold text-ink">
-                {completeness.status === "belum-diisi"
-                  ? "Profil rumah tangga belum dilengkapi"
-                  : "Beberapa data rumah tangga belum lengkap"}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Isi profil, lokasi, dan anggaran agar ringkasan
-                dashboard menampilkan data rumah tangga Anda.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/dashboard/profil-rumah-tangga"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-brand-foreground transition-all hover:-translate-y-0.5 hover:bg-brand/90"
-          >
-            Lengkapi profil
-            <ArrowRight aria-hidden="true" className="size-4" />
+      <nav aria-label="Menu fitur" className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+        {menu.map(({ title, href, icon: Icon }) => (
+          <Link key={href} href={href} className="flex flex-col items-center gap-2 rounded-3xl border border-[#DCE4D6] bg-white p-4 text-center text-xs font-bold text-[#143326] transition hover:-translate-y-1 hover:border-[#1F5138] hover:shadow-md">
+            <span className="grid size-12 place-items-center rounded-2xl bg-[#1F5138] text-[#F5EFE6]"><Icon aria-hidden="true" className="size-5" /></span>
+            {title}
           </Link>
-        </section>
-      ) : (
-        <section className="mt-5 flex items-center gap-3 rounded-3xl border border-brand/25 bg-brand-soft p-5">
-          <CheckCircle2 aria-hidden="true" className="size-5 text-brand" />
-          <p className="text-sm font-medium text-ink">
-            Profil, lokasi, dan anggaran rumah tangga telah lengkap.
-          </p>
-        </section>
-      )}
+        ))}
+      </nav>
 
-      {/* Ringkasan anggaran */}
-      <section className="mt-8">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-            Ringkasan keuangan
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            Anggaran pangan rumah tangga
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Ringkasan berdasarkan anggaran dan data perencanaan yang tersimpan.
-          </p>
+      <section className={card}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Heading title="Perjalanan perencanaanmu" text="Selesaikan langkah demi langkah." />
+          <p className="rounded-full bg-[#F6E3B4] px-4 py-2 text-sm font-bold text-[#143326]">🏆 {doneCount} dari {steps.length} selesai</p>
         </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {budgetCards.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <article
-                key={item.title}
-                className="rounded-3xl border border-line/80 bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-brand/30"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {item.title}
-                  </p>
-                  <span
-                    className={`grid size-10 shrink-0 place-items-center rounded-xl ${item.iconStyle}`}
-                  >
-                    <Icon aria-hidden="true" className="size-4" />
-                  </span>
-                </div>
-
-                <p className="mt-5 break-words text-2xl font-semibold tracking-tight text-ink">
-                  {item.value}
-                </p>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {item.description}
-                </p>
-
-                {item.title === "Penggunaan anggaran" ? (
-                  <div
-                    className="mt-4 h-2 overflow-hidden rounded-full bg-line"
-                    role="progressbar"
-                    aria-label="Persentase penggunaan anggaran"
-                    aria-valuenow={Math.min(
-                      Math.max(analytics.usedPercentage, 0),
-                      100,
-                    )}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className={`h-full rounded-full transition-all ${analytics.overBudget
-                        ? "bg-destructive"
-                        : "bg-brand"
-                        }`}
-                      style={{ width: `${progressWidth}%` }}
-                    />
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
+        <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#E3EEDE]">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#1F5138] to-[#E3A72F] transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
         </div>
-
-        {analytics.overBudget ? (
-          <div className="mt-4 rounded-2xl border border-destructive/25 bg-destructive/10 p-4 text-sm text-destructive">
-            Estimasi pengeluaran telah melebihi total anggaran sebesar{" "}
-            <strong>
-              {currencyFormatter.format(
-                Math.abs(analytics.remainingBudget),
-              )}
-            </strong>
-            .
-          </div>
-        ) : null}
+        <ol className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {steps.map((step, index) => (
+            <li key={step.label}>
+              <Link href={step.href} className={`flex h-full flex-col items-center gap-2 rounded-2xl border-2 p-3 text-center text-xs font-bold transition hover:-translate-y-1 ${step.done ? "border-[#1F5138] bg-[#E3EEDE] text-[#143326]" : "border-dashed border-[#C9D5C3] text-[#66776A]"}`}>
+                <span className={`grid size-10 place-items-center rounded-full text-sm ${step.done ? "bg-[#1F5138] text-white" : "bg-[#F5EFE6]"}`}>{step.done ? "✓" : index + 1}</span>
+                {step.label}
+                <span className="font-normal">{step.done ? "Selesai" : "Belum"}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* Ringkasan rumah tangga */}
-      <section className="mt-8">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-            Ringkasan rumah tangga
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            Kondisi saat ini
-          </h2>
+      <section className="grid gap-5 lg:grid-cols-[1.3fr_.7fr]">
+        <div className="rounded-[28px] bg-gradient-to-br from-[#1F5138] to-[#2F6B4F] p-6 text-white sm:p-8">
+          <p className="text-sm text-[#DCE9D8]">Total anggaran pangan {data.budget ? periodLabels[data.budget.period].toLowerCase() : "(belum diatur)"}</p>
+          <p className="mt-2 break-words text-4xl font-extrabold sm:text-5xl">{rupiah.format(analytics.totalBudget)}</p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl bg-[#F5EFE6] p-4 text-[#143326]">
+              <p className="text-xs">🛒 Estimasi pengeluaran</p>
+              <p className="mt-2 text-xl font-bold">{rupiah.format(analytics.shoppingCost)}</p>
+              <p className="mt-1 text-xs text-[#66776A]">{planningData.shoppingList ? "Berdasarkan daftar belanja" : "Belum ada daftar belanja"}</p>
+            </div>
+            <div className={`rounded-2xl p-4 ${analytics.remainingBudget < 0 ? "bg-[#FBE3DE] text-[#9B2C1F]" : "bg-[#F6E3B4] text-[#143326]"}`}>
+              <p className="text-xs">🐖 Sisa anggaran</p>
+              <p className="mt-2 text-xl font-bold">{rupiah.format(analytics.remainingBudget)}</p>
+              <p className="mt-1 text-xs">{analytics.remainingBudget < 0 ? "Pengeluaran melebihi anggaran" : "Masih tersedia"}</p>
+            </div>
+          </div>
         </div>
+        <div className={`${card} flex flex-col items-center justify-center text-center`}>
+          <div role="progressbar" aria-label="Persentase penggunaan anggaran" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} className="grid size-44 place-items-center rounded-full" style={{ background: `conic-gradient(${analytics.overBudget ? "#C2412D" : "#E3A72F"} ${used}%, #E3EEDE 0)` }}>
+            <div className="grid size-32 place-items-center rounded-full bg-white text-3xl font-extrabold text-[#143326]">{analytics.usedPercentage.toFixed(1)}%</div>
+          </div>
+          <p className="mt-4 text-sm font-bold text-[#143326]">Anggaran terpakai</p>
+        </div>
+      </section>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {summaryItems.map((item) => (
-            <DashboardSummaryCard key={item.label} item={item} />
+      <section className={card}>
+        <Heading title="Kondisi rumah tangga" text="Data yang sudah tersimpan." />
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {info.map(([icon, label, value]) => (
+            <div key={label} className="rounded-3xl bg-[#F3F7EF] p-4">
+              <span aria-hidden="true" className="text-3xl">{icon}</span>
+              <p className="mt-3 text-xs text-[#66776A]">{label}</p>
+              <p className="mt-1 break-words text-sm font-bold text-[#143326]">{value}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Alokasi kelompok pangan */}
-      <section className="mt-8 grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-        <article className="rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-                Alokasi anggaran
-              </p>
-              <h2 className="mt-2 text-xl font-semibold text-ink">
-                Pengeluaran per kelompok pangan
-              </h2>
-            </div>
-            <span className="grid size-10 place-items-center rounded-xl bg-signal-soft text-ink">
-              <CalendarDays aria-hidden="true" className="size-4" />
-            </span>
-          </div>
-
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Distribusi estimasi biaya berdasarkan kelompok pangan
-            dalam Meal Planner.
-          </p>
-
+      <section className="grid items-start gap-5 lg:grid-cols-2">
+        <article className={card}>
+          <Heading title="Pengeluaran per kelompok pangan" text="Estimasi biaya dari Meal Planner." />
           {analytics.plannerCost > 0 ? (
             <>
-              <div className="mt-6 flex h-4 overflow-hidden rounded-full bg-line">
-                {analytics.categoryBreakdown.map((item) =>
-                  item.cost > 0 ? (
-                    <div
-                      key={item.category}
-                      className={`${categoryColors[item.category]} transition-all`}
-                      style={{ width: `${item.percentage}%` }}
-                      title={`${item.label}: ${currencyFormatter.format(item.cost)}`}
-                    />
-                  ) : null,
-                )}
-              </div>
-
-              <div className="mt-6 space-y-5">
-                {analytics.categoryBreakdown
-                  .filter((item) => item.cost > 0)
-                  .sort((a, b) => b.cost - a.cost)
-                  .map((item) => (
-                    <div key={item.category}>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span
-                            className={`size-3 shrink-0 rounded-sm ${categoryColors[item.category]}`}
-                          />
-                          <span className="truncate text-sm font-medium text-ink">
-                            {item.label}
-                          </span>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-semibold text-ink">
-                            {currencyFormatter.format(item.cost)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.percentage.toFixed(1)}%
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-                        <div
-                          className={`h-full rounded-full ${categoryColors[item.category]}`}
-                          style={{
-                            width: `${item.percentage}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
-                <span className="text-sm font-medium text-muted-foreground">
-                  Total estimasi Meal Planner
-                </span>
-                <span className="text-base font-semibold text-ink">
-                  {currencyFormatter.format(analytics.plannerCost)}
-                </span>
-              </div>
+              <Distribution items={planner} />
+              <p className="mt-4 flex justify-between border-t pt-4 text-sm font-bold text-[#143326]"><span>Total estimasi</span><span>{rupiah.format(analytics.plannerCost)}</span></p>
             </>
           ) : (
-            <div className="mt-6 rounded-2xl border border-dashed border-line p-6 text-center">
-              <UtensilsCrossed
-                aria-hidden="true"
-                className="mx-auto size-8 text-muted-foreground"
-              />
-              <p className="mt-3 text-sm font-semibold text-ink">
-                Belum ada alokasi kelompok pangan
-              </p>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Tambahkan bahan pangan ke Meal Planner untuk
-                melihat distribusi estimasi pengeluaran.
-              </p>
-              <Link
-                href="/dashboard/meal-planner"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
-              >
-                Buka Meal Planner
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </div>
+            <Empty text="Tambahkan bahan pangan ke Meal Planner untuk melihat distribusinya." href="/dashboard/meal-planner" action="Buka Meal Planner" />
           )}
         </article>
 
-
-        {/* Rekomendasi keranjang pangan */}
-        <article className="rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-                Rekomendasi keranjang pangan
-              </p>
-              <h2 className="mt-2 text-xl font-semibold text-ink">
-                Pilihan pangan rumah tangga
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Berdasarkan hasil perhitungan sistem rekomendasi terakhir.
-              </p>
-            </div>
-
-            <Link
-              href="/dashboard/rekomendasi"
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-brand hover:bg-brand-soft"
-            >
-              Buka rekomendasi
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
-
-          {recommendationIsStale ? (
-            <div className="mt-5 rounded-2xl border border-signal/35 bg-signal-soft p-4 text-sm text-ink">
-              Data rumah tangga atau preferensi telah berubah.
-              Hitung ulang rekomendasi untuk mendapatkan hasil terbaru.
-            </div>
-          ) : savedRecommendation?.status === "success" ? (
+        <article className={card}>
+          <Heading title="Pilihan pangan rumah tangga" text="Hasil rekomendasi terakhir." />
+          {isStale ? (
+            <Empty text="Data rumah tangga atau preferensi berubah. Hitung ulang rekomendasi." href="/dashboard/rekomendasi" action="Hitung ulang" />
+          ) : saved?.status === "success" ? (
             <>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-brand-soft p-4">
-                  <p className="text-xs text-muted-foreground">
-                    Estimasi keranjang
-                  </p>
-                  <p className="mt-2 text-lg font-semibold text-ink">
-                    {currencyFormatter.format(recommendationTotal)}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-signal-soft p-4">
-                  <p className="text-xs text-muted-foreground">
-                    Sisa anggaran harian
-                  </p>
-                  <p className="mt-2 text-lg font-semibold text-ink">
-                    {currencyFormatter.format(recommendationRemaining)}
-                  </p>
-                </div>
+              <div className="mt-5 grid grid-cols-2 gap-3 text-[#143326]">
+                <div className="rounded-2xl bg-[#E3EEDE] p-4"><p className="text-xs">Estimasi keranjang</p><p className="mt-1 text-lg font-bold">{rupiah.format(total)}</p></div>
+                <div className="rounded-2xl bg-[#F6E3B4] p-4"><p className="text-xs">Sisa anggaran harian</p><p className="mt-1 text-lg font-bold">{rupiah.format(remaining)}</p></div>
               </div>
-
-              <div className="mt-5 space-y-3">
-                {dashboardRecommendations.slice(0, 5).map((entry) => (
-                  <div
-                    key={entry.item.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-line/70 p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {entry.item.name}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {entry.quantity} {entry.item.unit}
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-sm font-semibold text-ink">
-                      {currencyFormatter.format(entry.estimatedCost)}
-                    </p>
-                  </div>
+              <ul className="mt-4 space-y-2">
+                {picks.slice(0, 5).map((entry) => (
+                  <li key={entry.item.id} className="flex items-center gap-3 rounded-2xl border border-[#DCE4D6] p-3 text-[#143326]">
+                    <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-[#F3F7EF] text-xl">🥬</span>
+                    <span className="min-w-0 flex-1"><b className="block truncate text-sm">{entry.item.name}</b><span className="text-xs text-[#66776A]">{entry.quantity} {entry.item.unit}</span></span>
+                    <b className="text-sm">{rupiah.format(entry.estimatedCost)}</b>
+                  </li>
                 ))}
-              </div>
-
-              {dashboardRecommendations.length > 5 ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  +{dashboardRecommendations.length - 5} pilihan pangan lainnya.
-                </p>
-              ) : null}
-
-              <p className="mt-4 text-xs text-muted-foreground">
-                Mode rekomendasi: {savedRecommendation.mode === "ekonomis"
-                  ? "Ekonomis"
-                  : "Variatif"}
-                {" · "}
-                Data harga merupakan simulasi lokal.
-              </p>
+              </ul>
+              {picks.length > 5 ? <p className="mt-3 text-xs text-[#66776A]">+{picks.length - 5} pilihan pangan lainnya.</p> : null}
+              <p className="mt-3 text-xs text-[#66776A]">Mode {saved.mode === "ekonomis" ? "Ekonomis" : "Variatif"}. Data harga merupakan simulasi lokal.</p>
+              <Link href="/dashboard/rekomendasi" className={`${button} mt-4 w-full`}>Buka rekomendasi</Link>
             </>
           ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-line p-6 text-center">
-              <UtensilsCrossed
-                aria-hidden="true"
-                className="mx-auto size-8 text-muted-foreground"
-              />
-              <p className="mt-3 text-sm font-semibold text-ink">
-                Belum ada rekomendasi pangan
-              </p>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Hasil rekomendasi akan muncul di sini setelah
-                Anda menjalankan sistem rekomendasi.
-              </p>
-              <Link
-                href="/dashboard/rekomendasi"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
-              >
-                Hasilkan rekomendasi
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </div>
+            <Empty text="Jalankan sistem rekomendasi untuk melihat pilihan pangan di sini." href="/dashboard/rekomendasi" action="Hasilkan rekomendasi" />
           )}
         </article>
       </section>
 
+      {saved?.status === "success" && !isStale && total > 0 ? (
+        <section className={card}>
+          <Heading title="Distribusi anggaran keranjang pangan" text="Biaya tiap kelompok dari rekomendasi terakhir." />
+          <Distribution items={basket} />
+        </section>
+      ) : null}
 
-      {/* Insight rumah tangga */}
-      <section className="mt-8">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-            Insight rumah tangga
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
-            Hal yang perlu diperhatikan
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Informasi berdasarkan data anggaran dan rekomendasi yang tersimpan.
-          </p>
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <article className="rounded-3xl border border-line/80 bg-card p-5">
-            <Wallet className="size-5 text-brand" />
-            <h3 className="mt-4 font-semibold text-ink">
-              Kondisi anggaran
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {analytics.overBudget
-                ? "Estimasi belanja telah melampaui anggaran. Perlu penyesuaian pengeluaran."
-                : analytics.usedPercentage > 0
-                  ? `Sekitar ${analytics.usedPercentage.toFixed(1)}% anggaran telah digunakan berdasarkan daftar belanja.`
-                  : "Belum ada pengeluaran yang tercatat dalam daftar belanja."}
-            </p>
-          </article>
-
-          <article className="rounded-3xl border border-line/80 bg-card p-5">
-            <UsersRound className="size-5 text-brand" />
-            <h3 className="mt-4 font-semibold text-ink">
-              Kebutuhan rumah tangga
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {data.profile
-                ? `${data.profile.members.length} anggota keluarga menjadi dasar penyusunan rekomendasi pangan.`
-                : "Lengkapi profil anggota keluarga agar kebutuhan rumah tangga dapat dianalisis."}
-            </p>
-          </article>
-
-          <article className="rounded-3xl border border-line/80 bg-card p-5">
-            <Sparkles className="size-5 text-brand" />
-            <h3 className="mt-4 font-semibold text-ink">
-              Komposisi pangan
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {savedRecommendation && !recommendationIsStale
-                ? `${dashboardRecommendations.length} pilihan pangan telah disusun berdasarkan hasil rekomendasi.`
-                : "Hasil rekomendasi diperlukan untuk menganalisis komposisi pangan rumah tangga."}
-            </p>
-          </article>
-        </div>
-      </section>
-
-
-      {/* Ringkasan analisis rekomendasi */}
-      <section className="mt-8 rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-          Ringkasan analisis
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold text-ink">
-          Distribusi anggaran keranjang pangan
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Distribusi estimasi biaya setiap kelompok pangan dari hasil rekomendasi terakhir.
-        </p>
-
-        {savedRecommendation?.status === "success" &&
-          !recommendationIsStale &&
-          recommendationTotal > 0 ? (
-          <div className="mt-6 space-y-5">
-            <div className="flex h-4 overflow-hidden rounded-full bg-line">
-              {recommendationCategories.map((category) =>
-                category.cost > 0 ? (
-                  <div
-                    key={category.id}
-                    className={`${categoryColors[category.id] ?? "bg-brand"} transition-all`}
-                    style={{ width: `${category.percentage}%` }}
-                    title={`${category.label}: ${currencyFormatter.format(category.cost)}`}
-                  />
-                ) : null,
-              )}
-            </div>
-
-            {recommendationCategories
-              .filter((category) => category.cost > 0)
-              .map((category) => (
-                <div key={category.id}>
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="font-medium text-ink">
-                      {category.label}
-                    </span>
-                    <span className="text-right text-muted-foreground">
-                      {currencyFormatter.format(category.cost)} ·{" "}
-                      {category.percentage.toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
-                    <div
-                      className={`${categoryColors[category.id] ?? "bg-brand"} h-full rounded-full`}
-                      style={{ width: `${category.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-
-            <div className="border-t border-line pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-muted-foreground">
-                  Total estimasi keranjang
-                </span>
-                <span className="font-semibold text-ink">
-                  {currencyFormatter.format(recommendationTotal)}
-                </span>
-              </div>
-            </div>
+      <section className="rounded-[28px] bg-[#143326] p-6 text-white sm:p-8">
+        <div className="flex flex-col items-center gap-4 sm:flex-row">
+          <Mascot />
+          <div>
+            <h2 className="text-2xl font-extrabold">Tips belanja hemat dari Si Nasi</h2>
+            <p className="mt-1 text-sm text-[#DCE9D8]">Kebiasaan kecil yang membantu menjaga anggaran dapur.</p>
           </div>
-        ) : (
-          <p className="mt-5 rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted-foreground">
-            Belum tersedia data untuk analisis rekomendasi.
-          </p>
-        )}
-      </section>
-
-
-      {/* Dampak yang diharapkan */}
-      <section className="mt-8 rounded-3xl border border-line/80 bg-card p-5 sm:p-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
-          Dampak yang diharapkan
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold text-ink">
-          Pengelolaan pangan yang lebih terarah
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Sistem dirancang untuk membantu rumah tangga mengambil keputusan
-          konsumsi pangan dengan mempertimbangkan keterbatasan anggaran.
-        </p>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[
-            {
-              title: "Efisiensi anggaran",
-              description:
-                "Membantu menyusun pilihan pangan sesuai batas anggaran rumah tangga.",
-              icon: Wallet,
-            },
-            {
-              title: "Keberagaman pangan",
-              description:
-                "Mendorong pertimbangan beberapa kelompok pangan dalam keranjang rekomendasi.",
-              icon: UtensilsCrossed,
-            },
-            {
-              title: "Keputusan adaptif",
-              description:
-                "Menyesuaikan rekomendasi dengan profil, preferensi, lokasi, dan anggaran rumah tangga.",
-              icon: Sparkles,
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <article
-                key={item.title}
-                className="rounded-2xl bg-brand-soft/60 p-4"
-              >
-                <Icon className="size-5 text-brand" />
-                <h3 className="mt-3 font-semibold text-ink">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {item.description}
-                </p>
-              </article>
-            );
-          })}
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">
-          Dampak di atas merupakan tujuan yang diharapkan dari penggunaan sistem,
-          bukan hasil pengukuran dampak aktual.
-        </p>
+        <ul className="mt-5 grid gap-3 md:grid-cols-3">
+          {[
+            ["📝", "Catat sebelum belanja", "Bawa daftar belanja dan patuhi isinya."],
+            ["🧊", "Cek isi dapur dulu", "Pakai bahan yang sudah ada sebelum membeli lagi."],
+            ["🌽", "Pilih bahan musiman", "Bahan yang sedang panen biasanya lebih terjangkau."],
+          ].map(([icon, title, text]) => (
+            <li key={title} className="rounded-3xl bg-[#F5EFE6] p-5 text-[#143326]">
+              <span aria-hidden="true" className="text-4xl">{icon}</span>
+              <h3 className="mt-3 font-bold">{title}</h3>
+              <p className="mt-1 text-sm leading-6 text-[#52685A]">{text}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Navigasi fitur */}
-      <section className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            title: "Profil",
-            href: "/dashboard/profil-rumah-tangga",
-            icon: UsersRound,
-          },
-          { title: "Lokasi", href: "/dashboard/lokasi", icon: MapPin },
-          {
-            title: "Anggaran",
-            href: "/dashboard/anggaran",
-            icon: CircleDollarSign,
-          },
-          {
-            title: "Rekomendasi",
-            href: "/dashboard/rekomendasi",
-            icon: UtensilsCrossed,
-          },
-          {
-            title: "Meal Planner",
-            href: "/dashboard/meal-planner",
-            icon: CalendarDays,
-          },
-          {
-            title: "Shopping List",
-            href: "/dashboard/shopping-list",
-            icon: ShoppingCart,
-          },
-          {
-            title: "Analisis Anggaran",
-            href: "/dashboard/analisis-anggaran",
-            icon: CircleDollarSign,
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <Link
-              key={item.title}
-              href={item.href}
-              className="group flex items-center justify-between rounded-2xl border border-line/80 bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-brand/35"
-            >
-              <span className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
-                  <Icon aria-hidden="true" className="size-4" />
-                </span>
-                <span className="font-semibold text-ink">
-                  {item.title}
-                </span>
-              </span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-brand"
-              />
-            </Link>
-          );
-        })}
+      <section className="rounded-[28px] bg-[#E3EEDE] p-5 sm:p-7">
+        <Heading title="Dampak yang diharapkan" text="Pengelolaan pangan yang lebih terarah sesuai keterbatasan anggaran." />
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {[
+            ["💰", "Efisiensi anggaran", "Membantu menyusun pilihan pangan sesuai batas anggaran."],
+            ["🥗", "Keberagaman pangan", "Mendorong pertimbangan beberapa kelompok pangan."],
+            ["✨", "Keputusan adaptif", "Menyesuaikan dengan profil, preferensi, lokasi, dan anggaran."],
+          ].map(([icon, title, text]) => (
+            <article key={title} className="rounded-3xl bg-white p-5">
+              <span aria-hidden="true" className="text-4xl">{icon}</span>
+              <h3 className="mt-3 font-bold text-[#143326]">{title}</h3>
+              <p className="mt-1 text-sm leading-6 text-[#66776A]">{text}</p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-[#52685A]">Dampak di atas merupakan tujuan yang diharapkan, bukan hasil pengukuran aktual.</p>
       </section>
     </div>
   );

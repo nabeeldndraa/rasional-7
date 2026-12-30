@@ -314,3 +314,37 @@
     transform: none !important;
   }
 }
+/* Latar belakang RASIONAL */
+body,
+main,
+div.bg-background {
+  background-color: #eef3e8 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%231f5138' fill-opacity='.07'%3E%3Cpath d='M18 30C18 18 28 12 40 14C40 26 30 33 18 30Z'/%3E%3Cpath d='M62 76C54 68 56 58 64 52C72 60 71 71 62 76Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 0% 0%, rgba(120, 169, 107, 0.35), transparent 45%),
+    radial-gradient(circle at 100% 20%, rgba(227, 167, 47, 0.22), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(31, 81, 56, 0.18), transparent 55%) !important;
+  background-attachment: fixed !important;
+}
+/* Maskot Si Nasi */
+svg[viewBox="0 0 120 120"] {
+  animation: nasiAyun 3.5s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+svg[viewBox="0 0 120 120"] circle[r="4"] {
+  animation: nasiKedip 4s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes nasiAyun {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+@keyframes nasiKedip {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  svg[viewBox="0 0 120 120"],
+  svg[viewBox="0 0 120 120"] circle { animation: none !important; }
+}
