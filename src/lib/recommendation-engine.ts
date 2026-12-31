@@ -33,8 +33,7 @@ function withReplacementAlternatives(
       .filter(
         (candidate) =>
           candidate.item.id !== current.item.id &&
-          candidate.item.budgetCategory ===
-            current.item.budgetCategory,
+          candidate.item.category === current.item.category,
       )
       .slice(0, 3)
       .map((candidate) => {
@@ -78,8 +77,7 @@ export function replaceRecommendationItem(
   if (
     !current ||
     !replacement ||
-    current.item.budgetCategory !==
-      replacement.item.budgetCategory
+    current.item.category !== replacement.item.category
   ) {
     return null;
   }

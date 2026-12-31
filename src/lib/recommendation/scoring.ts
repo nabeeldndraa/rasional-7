@@ -1,3 +1,4 @@
+
 import type {
   FoodItem,
   NormalizedHouseholdInput,
@@ -17,6 +18,7 @@ export function validateScoringWeights(): boolean {
     (sum, weight) => sum + weight,
     0,
   );
+// 
   return Math.abs(total - 1) < 0.000001;
 }
 
@@ -29,20 +31,52 @@ function normalizeText(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim();
 }
 
+function matchesMainStaple(
+  item: FoodItem,
+  input: NormalizedHouseholdInput,
+): boolean {
+  if (input.mainStaple === "lainnya") return false;
+
+  const searchable = normalizeText(
+    [
+      item.id,
+      item.name,
+      item.groupLabel,
+      ...item.tags,
+    ].join(" "),
+  );
+
+  return searchable.includes(
+    normalizeText(input.mainStaple),
+  );
+}
+
 function preferenceScore(
   item: FoodItem,
   input: NormalizedHouseholdInput,
 ): number {
   const preferences = normalizeText(input.preferences);
+
   if (!preferences) return 50;
+
   const searchable = normalizeText(
     [item.name, item.groupLabel, item.category, ...item.tags].join(" "),
   );
-  const terms = preferences.split(/\s+/).filter((term) => term.length >= 4);
-  const matches = terms.filter((term) => searchable.includes(term)).length;
+
+  const terms = preferences
+    .split(/\s+/)
+    .filter((term) => term.length >= 4);
+
+  const matches = terms.filter((term) =>
+    searchable.includes(term),
+  ).length;
+
   if (matches > 0) {
-    return clamp(70 + (matches / Math.max(1, terms.length)) * 30);
+    return clamp(
+      70 + (matches / Math.max(1, terms.length)) * 30,
+    );
   }
+
   return 55;
 }
 
@@ -51,42 +85,55 @@ function householdNeedScore(
   input: NormalizedHouseholdInput,
 ): number {
   let score = 55;
+
   const hasYoung = input.memberAgeGroups.some(
     (age) => age === "balita" || age === "anak",
   );
+
   const hasElderly = input.memberAgeGroups.includes("lansia");
   const hasHighActivity = input.activityLevels.includes("tinggi");
 
   if (
     hasYoung &&
-    (item.category === "protein-nabati" ||
+    (
+      item.category === "protein-nabati" ||
       item.category === "sayuran" ||
-      item.category === "buah-buahan")
+      item.category === "buah-buahan"
+    )
   ) {
     score += 15;
   }
+
   if (
     hasElderly &&
-    (item.category === "protein-nabati" ||
+    (
+      item.category === "protein-nabati" ||
       item.category === "sayuran" ||
-      item.category === "buah-buahan")
+      item.category === "buah-buahan"
+    )
   ) {
     score += 10;
   }
+
   if (
     hasHighActivity &&
-    (item.category === "makanan-pokok" ||
+    (
+      item.category === "makanan-pokok" ||
       item.category === "protein-hewani" ||
-      item.category === "protein-nabati")
+      item.category === "protein-nabati"
+    )
   ) {
     score += 10;
   }
-  if (item.id === input.mainStaple) {
+
+  if (matchesMainStaple(item, input)) {
     score += 10;
   }
+
   if (item.budgetCategory === input.priorityCategory) {
     score += 5;
   }
+
   return clamp(score);
 }
 
@@ -99,6 +146,7 @@ function diversityScore(item: FoodItem): number {
     "buah-buahan": 90,
     "bahan-tambahan": 72,
   };
+
   return categoryScores[item.category];
 }
 
@@ -106,22 +154,31 @@ export function calculateScoreComponents(
   item: FoodItem,
   input: NormalizedHouseholdInput,
 ): RecommendationScoreComponents {
-  const affordabilityReference =
-    input.dailyBudget / Math.max(1, input.householdSize);
+  // Estimasi jumlah pembelian untuk seluruh anggota rumah tangga.
+  const quantity = Math.max(
+    1,
+    Math.ceil(item.quantityPerMember * input.householdSize),
+  );
+
+  const estimatedHouseholdCost =
+    item.estimatedPricePerUnit * quantity;
+
+  // Bandingkan biaya kebutuhan rumah tangga dengan anggaran
+  // harian seluruh rumah tangga, bukan anggaran per orang.
   const affordability =
-    affordabilityReference > 0
+    input.dailyBudget > 0
       ? 100 -
         clamp(
-          (item.estimatedPricePerUnit / affordabilityReference) * 100,
+          (estimatedHouseholdCost / input.dailyBudget) * 100,
         )
       : 0;
+
+  // Efisiensi berdasarkan harga satuan terhadap anggaran harian.
   const budgetEfficiency =
     input.dailyBudget > 0
       ? 100 -
         clamp(
-          (item.estimatedPricePerUnit /
-            Math.max(1, input.dailyBudget)) *
-            100,
+          (item.estimatedPricePerUnit / input.dailyBudget) * 100,
         )
       : 0;
 
@@ -138,11 +195,13 @@ export function calculateFinalScore(
   components: RecommendationScoreComponents,
 ): number {
   if (!validateScoringWeights()) return 0;
+
   const final =
     components.affordability * SCORING_WEIGHTS.affordability +
     components.preference * SCORING_WEIGHTS.preference +
     components.householdNeed * SCORING_WEIGHTS.householdNeed +
     components.diversity * SCORING_WEIGHTS.diversity +
     components.budgetEfficiency * SCORING_WEIGHTS.budgetEfficiency;
+
   return clamp(final);
 }
