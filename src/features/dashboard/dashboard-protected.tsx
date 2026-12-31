@@ -1,3 +1,4 @@
+
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -9,13 +10,13 @@ export async function DashboardProtected({
 }: {
   children: ReactNode;
 }) {
+  await connection();
+
   const session = await getDemoSession();
 
   if (!session) {
     redirect("/login");
   }
-
-  await connection();
 
   const dateLabel = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",

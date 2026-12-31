@@ -60,11 +60,13 @@ export function createEmptyMealPlan(
   };
 }
 
+
 export function createMealEntryFromRecommendation(
   recommendation: RecommendationItem,
   quantity: number,
 ): MealPlanEntry {
-  const safeQuantity = Math.max(0.1, quantity);
+  const safeQuantity = Math.max(1, Math.round(quantity));
+
   return {
     id: `meal-${recommendation.item.id}-${crypto.randomUUID()}`,
     foodId: recommendation.item.id,
@@ -79,40 +81,136 @@ export function createMealEntryFromRecommendation(
   };
 }
 
+
+
+
 export function createAutomaticMealPlan(
   period: PlanningPeriod,
   source: PlannerRecommendationSource,
 ): MealPlanData {
   const plan = createEmptyMealPlan(period, source);
   const recommendations = source.recommendations;
+
   if (recommendations.length === 0) return plan;
 
-  const divisor = period === "mingguan" ? 7 : 3;
-  const slotSequence: MealSlot[] = [
-    "sarapan",
-    "makan-siang",
-    "makan-malam",
-    "camilan",
-  ];
+  const dayCount = period === "mingguan" ? 7 : 1;
+
+  const staples = recommendations.filter(
+    ({ item }) => item.category === "makanan-pokok",
+  );
+
+  const animalProteins = recommendations.filter(
+    ({ item }) => item.category === "protein-hewani",
+  );
+
+  const plantProteins = recommendations.filter(
+    ({ item }) => item.category === "protein-nabati",
+  );
+
+  const vegetables = recommendations.filter(
+    ({ item }) => item.category === "sayuran",
+  );
+
+  const fruits = recommendations.filter(
+    ({ item }) => item.category === "buah-buahan",
+  );
+
+  function selectFood<T>(
+    items: T[],
+    dayIndex: number,
+    offset = 0,
+  ): T | undefined {
+    if (items.length === 0) return undefined;
+    return items[(dayIndex + offset) % items.length];
+  }
+
+  function addFood(
+    day: MealPlanDay,
+    slot: MealSlot,
+    recommendation: RecommendationItem,
+    divisor: number,
+  ) {
+    const quantity = recommendation.quantity / divisor;
+
+    day.slots[slot].push(
+      createMealEntryFromRecommendation(
+        recommendation,
+        quantity,
+      ),
+    );
+  }
 
   plan.days.forEach((day, dayIndex) => {
-    const offset = period === "mingguan" ? dayIndex : 0;
-    recommendations.forEach((recommendation, recommendationIndex) => {
-      const slot =
-        slotSequence[
-          (recommendationIndex + offset) % slotSequence.length
-        ];
-      const quantity =
-        recommendation.quantity / divisor;
-      day.slots[slot].push(
-        createMealEntryFromRecommendation(recommendation, quantity),
+    const staple = selectFood(staples, dayIndex);
+    const animalProtein = selectFood(animalProteins, dayIndex);
+    const plantProtein = selectFood(plantProteins, dayIndex);
+    const vegetable = selectFood(vegetables, dayIndex);
+    const fruit = selectFood(fruits, dayIndex);
+
+    // SARAPAN: makanan pokok + protein nabati.
+    if (staple) {
+      addFood(day, "sarapan", staple, dayCount * 3);
+    }
+
+    if (plantProtein) {
+      addFood(day, "sarapan", plantProtein, dayCount * 2);
+    } else if (animalProtein) {
+      addFood(day, "sarapan", animalProtein, dayCount * 2);
+    }
+
+    // MAKAN SIANG: makanan pokok + protein hewani + sayuran.
+    if (staple) {
+      addFood(day, "makan-siang", staple, dayCount * 3);
+    }
+
+    if (animalProtein) {
+      addFood(day, "makan-siang", animalProtein, dayCount);
+    }
+
+    if (vegetable) {
+      addFood(day, "makan-siang", vegetable, dayCount * 2);
+    }
+
+    // MAKAN MALAM: makanan pokok + protein nabati + sayuran.
+    if (staple) {
+      addFood(day, "makan-malam", staple, dayCount * 3);
+    }
+
+    if (plantProtein) {
+      addFood(day, "makan-malam", plantProtein, dayCount * 2);
+    } else if (animalProteins.length > 1) {
+      const alternativeProtein = selectFood(
+        animalProteins,
+        dayIndex,
+        1,
       );
-    });
+
+      if (alternativeProtein) {
+        addFood(
+          day,
+          "makan-malam",
+          alternativeProtein,
+          dayCount,
+        );
+      }
+    }
+
+    if (vegetable) {
+      addFood(day, "makan-malam", vegetable, dayCount * 2);
+    }
+
+    // CAMILAN: buah-buahan.
+    if (fruit) {
+      addFood(day, "camilan", fruit, dayCount);
+    }
   });
 
   plan.updatedAt = new Date().toISOString();
+
   return plan;
 }
+
+
 
 export function addMealEntry(
   plan: MealPlanData,
@@ -123,12 +221,12 @@ export function addMealEntry(
   const days = plan.days.map((day) =>
     day.dayIndex === dayIndex
       ? {
-          ...day,
-          slots: {
-            ...day.slots,
-            [slot]: [...day.slots[slot], entry],
-          },
-        }
+        ...day,
+        slots: {
+          ...day.slots,
+          [slot]: [...day.slots[slot], entry],
+        },
+      }
       : day,
   );
   return { ...plan, days, updatedAt: new Date().toISOString() };
@@ -143,14 +241,14 @@ export function removeMealEntry(
   const days = plan.days.map((day) =>
     day.dayIndex === dayIndex
       ? {
-          ...day,
-          slots: {
-            ...day.slots,
-            [slot]: day.slots[slot].filter(
-              (entry) => entry.id !== entryId,
-            ),
-          },
-        }
+        ...day,
+        slots: {
+          ...day.slots,
+          [slot]: day.slots[slot].filter(
+            (entry) => entry.id !== entryId,
+          ),
+        },
+      }
       : day,
   );
   return { ...plan, days, updatedAt: new Date().toISOString() };
@@ -166,25 +264,25 @@ export function updateMealEntry(
   const days = plan.days.map((day) =>
     day.dayIndex === dayIndex
       ? {
-          ...day,
-          slots: {
-            ...day.slots,
-            [slot]: day.slots[slot].map((entry) =>
-              entry.id === entryId
-                ? {
-                    ...entry,
-                    ...updates,
-                    quantity:
-                      updates.quantity ??
-                      entry.quantity,
-                    estimatedCost:
-                      entry.pricePerUnit *
-                      (updates.quantity ?? entry.quantity),
-                  }
-                : entry,
-            ),
-          },
-        }
+        ...day,
+        slots: {
+          ...day.slots,
+          [slot]: day.slots[slot].map((entry) =>
+            entry.id === entryId
+              ? {
+                ...entry,
+                ...updates,
+                quantity:
+                  updates.quantity ??
+                  entry.quantity,
+                estimatedCost:
+                  entry.pricePerUnit *
+                  (updates.quantity ?? entry.quantity),
+              }
+              : entry,
+          ),
+        },
+      }
       : day,
   );
   return { ...plan, days, updatedAt: new Date().toISOString() };
@@ -204,16 +302,16 @@ export function replaceMealEntry(
   const days = plan.days.map((day) =>
     day.dayIndex === dayIndex
       ? {
-          ...day,
-          slots: {
-            ...day.slots,
-            [slot]: day.slots[slot].map((entry) =>
-              entry.id === entryId
-                ? { ...replacement, id: entry.id }
-                : entry,
-            ),
-          },
-        }
+        ...day,
+        slots: {
+          ...day.slots,
+          [slot]: day.slots[slot].map((entry) =>
+            entry.id === entryId
+              ? { ...replacement, id: entry.id }
+              : entry,
+          ),
+        },
+      }
       : day,
   );
   return { ...plan, days, updatedAt: new Date().toISOString() };
@@ -271,7 +369,7 @@ export function getMealPlanTotal(plan: MealPlanData): number {
         0,
       ),
     0,
-  );
+  )
 }
 
 export function getMealPlanSourceStale(
